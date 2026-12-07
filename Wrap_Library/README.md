@@ -1,31 +1,29 @@
 # Wrap_Library
 
-Lightweight, header-only **C++20** API call wrapper providing `wrap::Result<T>`, built-in return-value validators (`zeroIsOk`, `notNull`, `nonNegative`, `httpOk`, `alwaysOk`), exception catching, and automatic `std::source_location` logging.
+Header-only C++20 wrapper for API and function calls. Instead of writing manual `if` checks, try/catch blocks, and log prints around every call, `WRAP_CALL` runs the function, checks the return value with a built-in validator, logs the call/result, and returns a `wrap::Result<T>`.
 
-## Quick Start
+## What to Call
 
-### 1. Instant Arduino IDE / PlatformIO Drop-In
-- **Arduino IDE**: Copy `Wrap_Library/` into your `Arduino/libraries/` folder (or compress it as a `.zip` and use **Sketch -> Include Library -> Add .ZIP Library...**). `library.properties` is already included.
-  - Note: Requires a C++20-capable board core (such as ESP32, RP2040, or STM32 cores configured for `-std=gnu++20`).
-- **PlatformIO**: Copy `Wrap_Library/` into `lib/Wrap_Library` and add `-std=gnu++20` to `build_flags` in `platformio.ini`.
+- Include one file: `#include "wrap.hpp"`
+- Wrap any call: `WRAP_CALL(validator, fn, args...)`
+- Propagate errors inside functions returning `wrap::Result<T>`: `WRAP_TRY(var, expr)`
+- Built-in validators (`validators.hpp`):
+  - `wrap::httpOk` for HTTP status codes (200 to 299)
+  - `wrap::zeroIsOk` for C/HAL functions returning `0` on success
+  - `wrap::notNull` for pointers (`fopen`, `malloc`, etc.)
+  - `wrap::nonNegative` for POSIX-style `>= 0` returns
+  - `wrap::alwaysOk` when the function only throws exceptions on failure
+- Check result: `if (res)` or `res.ok()`, then read `res.value()`, `res.valueOr(fallback)`, or `res.error()`.
 
-### 2. Desktop `g++` / `clang++`
-```bash
-g++ -std=c++20 -Wall -Wextra main.cpp -o main
-```
+## Setup
 
-### 3. Pull Directly via `fetch_lib.py`
-From the root repository or using `requirements.txt`:
-```bash
-python fetch_lib.py --lib wrap --arduino --out ./Wrap_Library
-# or:
-python fetch_lib.py --from-file Wrap_Library/requirements.txt --out ./Wrap_Library
-```
-
-## Included Headers
-- `wrap.hpp` — single entry point (`#include "wrap.hpp"`)
-- `call.hpp` — `wrap::call`, `WRAP_CALL(...)`, `WRAP_TRY(...)`
-- `result.hpp` — `wrap::Result<T>` and `wrap::Unit`
-- `error.hpp` — `wrap::Error` with `std::source_location`
-- `validators.hpp` — `alwaysOk`, `zeroIsOk`, `notNull`, `nonNegative`, `httpOk`
-- `log.hpp` — `logCall`, `logReturn`, `logError` (customizable for UART/Serial/file)
+- **Arduino IDE**: Copy `Wrap_Library/` into `Arduino/libraries/Wrap_Library` (or add as a `.zip` library). `library.properties` is included. Make sure your board core uses C++20 (such as ESP32, RP2040, or STM32 with `-std=gnu++20`).
+- **PlatformIO**: Put `Wrap_Library/` inside `lib/Wrap_Library` and add `-std=gnu++20` to `build_flags` in `platformio.ini`.
+- **Desktop `g++` / `clang++`**:
+  ```bash
+  g++ -std=c++20 -Wall -Wextra main.cpp -o main
+  ```
+- **Using `fetch_lib.py`**:
+  ```bash
+  python fetch_lib.py --lib wrap --arduino --out ./Arduino/libraries/Wrap_Library
+  ```

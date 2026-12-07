@@ -1,53 +1,53 @@
 # CPP_Thesis_Library
 
-A lightweight C++ library monorepo built for embedded systems and thesis projects:
+A lightweight C++ library collection for microcontroller and thesis projects. It has two header-only libraries (`Wrap_Library` and `Math_Library`) plus a small Python script (`fetch_lib.py`) if you only want to pull specific headers instead of downloading everything.
 
-1. **`Wrap_Library/`** — Header-only **C++20** API wrapper (`wrap::Result<T>`, `WRAP_CALL`, `WRAP_TRY`, return-value validators, and `std::source_location` error logging).
-2. **`Math_Library/` (NanoMath)** — Ultra-compact, zero-heap, zero-STL **C++11** microcontroller math library (`fixed` Q16.16/Q15, `trig` 130 B LUT + 14-step CORDIC `atan2` + fast `inv_sqrt`, and `filters` PID / 1D Kalman / EMA).
-3. **`fetch_lib.py`** — Mini Python 3 selective puller (stdlib-only) that downloads **only the specific headers you request** from GitHub and adapts NanoMath to your target MCU (`avr`, `esp32`, `stm32`, `rp2040`, or `auto`).
+Before you run anything, open `fetch_lib.py` and `requirements.txt` first. The code is 100% open source and only uses built-in Python 3 standard libraries (`urllib`, `argparse`, `pathlib`), so you can check line by line na walang virus or hidden script inside.
 
----
+## How to Install
 
-## Instant IDE Setup (Arduino IDE / PlatformIO)
+You can either download this repo manually as a ZIP and copy `Wrap_Library` or `Math_Library` into your `Arduino/libraries/` folder, or run the commands below to pull only the files your board needs:
 
-### Option A: Copy Full Library
-- **Wrap_Library**: Copy `Wrap_Library/` into `Arduino/libraries/Wrap_Library` (includes `library.properties`). Requires a C++20-enabled core.
-- **NanoMath**: Copy `Math_Library/` into `Arduino/libraries/NanoMath` (includes `library.properties`). Works on 8-bit AVR (Uno/Nano) and 32-bit MCUs out of the box.
-
-### Option B: Pull Only Specific Modules with `fetch_lib.py`
-Because GitHub only serves static files, `fetch_lib.py` runs locally on your machine using Python 3's built-in `urllib` to fetch only the headers you need from raw GitHub URLs and generate `nm_user_config.hpp` + a minimal `nanomath.hpp`.
-
-One-liner to download the puller directly from GitHub:
 ```bash
 curl -sLO https://raw.githubusercontent.com/glzzjhn-byte/CPP_Thesis_Library/main/fetch_lib.py
 ```
 
-Examples:
 ```bash
-# List all available libraries, modules, and MCU profiles
+# Check available libraries, math modules, and MCU targets
 python fetch_lib.py --list
 
-# Pull ONLY trig + filters for Arduino Uno (AVR -> automatically enables Q16.16 + pulls nm_fixed.hpp)
+# Pull only trig and filters for Arduino Uno / AVR (automatically sets fixed-point mode)
 python fetch_lib.py --lib math --modules trig,filters --mcu avr --arduino --out ./Arduino/libraries/NanoMath
 
-# Pull ONLY trig for ESP32 (float32 mode, skips nm_fixed.hpp and nm_filters.hpp)
+# Pull only trig for ESP32 (float32 mode, skips unused headers)
 python fetch_lib.py --lib math --modules trig --mcu esp32 --out ./src/nanomath
 
-# Pull Wrap_Library for Arduino IDE / PlatformIO
+# Pull Wrap_Library for Arduino IDE or PlatformIO
 python fetch_lib.py --lib wrap --arduino --out ./Arduino/libraries/Wrap_Library
 
-# Pull from a requirements.txt manifest
+# Or edit requirements.txt and pull based on your manifest
 python fetch_lib.py --from-file requirements.txt --out ./libs
 ```
 
----
+## Libraries Included
 
-## Repository Structure
+### 1. Wrap_Library (`Wrap_Library/`)
+A C++20 wrapper that handles API/function calls, error checking, exception catching, and logging in one call so you don't have to write manual `if` checks and connection/status handling every time. It comes with built-in validators (`httpOk` for HTTP status codes, `zeroIsOk`, `notNull`, `nonNegative`, and `alwaysOk`) and records the exact file and line number where a call failed.
+
+See [Wrap_Library/README.md](Wrap_Library/README.md) for setup and usage.
+
+### 2. Math_Library / NanoMath (`Math_Library/`)
+A compact, zero-heap C++11 math library made to fit small microcontrollers (8-bit AVR up to 32-bit ESP32, STM32, and RP2040). Instead of pulling heavy `<cmath>` code, you can include only the math parts you need: fixed-point arithmetic, fast trig/roots, or control filters.
+
+See [Math_Library/README.md](Math_Library/README.md) for the list of functions and which method to call for each math operation.
+
+## Repository Layout
+
 ```text
 CPP_Thesis_Library/
 ├── Wrap_Library/          # C++20 API wrapper + library.properties + requirements.txt
 ├── Math_Library/          # C++11 NanoMath headers (src/), examples/, library.properties, requirements.txt
-├── fetch_lib.py           # Selective & MCU-adaptive Python 3 puller
-├── requirements.txt       # Example selective manifest
+├── fetch_lib.py           # Open-source Python 3 selective puller
+├── requirements.txt       # Example manifest for selective pulls
 └── README.md
 ```
