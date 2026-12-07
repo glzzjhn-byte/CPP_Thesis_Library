@@ -1,6 +1,7 @@
 #pragma once
-// nanomath.hpp - Umbrella Header for NanoMath
-// Automatically includes whichever modules are present in this folder.
+// nanomath.hpp - INCLUDE THIS ONE FILE
+// Kung anong modules lang yung pinull mo via fetch_lib.py, yun lang i-iinclude nito.
+// Walang missing-file drama, GOOD TO GO agad!
 
 #include "nm_config.hpp"
 

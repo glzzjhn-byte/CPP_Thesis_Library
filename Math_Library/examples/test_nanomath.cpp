@@ -1,3 +1,5 @@
+// test_nanomath.cpp - TEST SUITE PARA SA NANOMATH
+// GANTO YAN: sinisigurado natin na accurate yung math at di sasabog sa totoong MCU!
 #include <cmath>
 #include <cstdio>
 #include "nanomath.hpp"
@@ -8,7 +10,7 @@ const float TEST_PI = 3.14159265358979323846f;
 
 bool check(bool cond, const char* name) {
     if (!cond) {
-        std::printf("FAIL: %s\n", name);
+        std::printf("FAIL: %s (aray, check muna yung formula!)\n", name);
         return false;
     }
     return true;
@@ -19,7 +21,7 @@ bool check(bool cond, const char* name) {
 int main() {
     bool ok = true;
 
-    // 1. Fixed-point Q16.16 arithmetic
+    // 1) FIXED-POINT Q16.16 : multiply, divide, sqrt, at overflow/zero guards
     {
         nm::q16_t a = nm::q16_from_float(3.25f);
         nm::q16_t b = nm::q16_from_float(-1.5f);
@@ -34,7 +36,7 @@ int main() {
         ok &= check(nm::q16_div(nm::Q16_ONE, 0) == INT32_MAX, "q16_div_zero_guard");
     }
 
-    // 2. Fast Trig across [-2*pi, 2*pi]
+    // 2) FAST TRIG : sin/cos from -2*pi to +2*pi (130 bytes LUT lang to!)
     {
         float max_sin_err = 0.0f;
         float max_cos_err = 0.0f;
@@ -50,7 +52,7 @@ int main() {
         ok &= check(max_cos_err < 0.002f, "nm_cos_accuracy");
     }
 
-    // 3. CORDIC atan2 across all 4 quadrants
+    // 3) CORDIC ATAN2 : lahat ng 4 quadrants dapat sakto
     {
         const float ys[8] = {1.0f, 1.0f, -1.0f, -1.0f, 0.5f, -3.2f, 4.0f, 0.0f};
         const float xs[8] = {1.0f, -1.0f, -1.0f, 1.0f, 2.0f, -1.1f, 0.0f, -1.0f};
@@ -66,7 +68,7 @@ int main() {
         ok &= check(max_atan_err < 0.01f, "nm_atan2_4quadrants");
     }
 
-    // 4. Fast inv_sqrt & sqrt across [0.01, 10000]
+    // 4) FAST INV-SQRT & SQRT : Quake III magic check
     {
         const float vals[6] = {0.01f, 0.25f, 2.0f, 37.5f, 512.0f, 10000.0f};
         float max_rel = 0.0f;
@@ -85,7 +87,7 @@ int main() {
         ok &= check(max_rel < 0.001f, "nm_inv_sqrt_and_sqrt");
     }
 
-    // 5. Adaptive PID convergence (uses PIDq16 when NM_USE_FIXED_POINT==1, PIDf when 0)
+    // 5) ADAPTIVE PID : dapat makarating sa setpoint (10.0) nang maayos
     {
         nm::PID pid;
 #if NM_USE_FIXED_POINT
@@ -112,7 +114,7 @@ int main() {
         ok &= check(final_err < 0.05f, "adaptive_pid_converges");
     }
 
-    // 6. Adaptive Kalman1D variance reduction on noisy step signal
+    // 6) ADAPTIVE KALMAN 1D : fake noisy sensor test — dapat kumalma yung signal
     {
         const float noise[16] = {
             0.8f, -0.7f, 0.9f, -0.6f, 0.5f, -0.8f, 0.7f, -0.5f,
@@ -140,7 +142,7 @@ int main() {
         ok &= check(filt_sse < raw_sse * 0.25f, "adaptive_kalman_reduces_variance");
     }
 
-    // 7. EMAf and EMAShift<3>
+    // 7) EMAf & EMAShift<3> : dapat smooth na lumapit sa target
     {
         nm::EMAf emaf;
         emaf.init(0.2f, 0.0f);
@@ -154,7 +156,7 @@ int main() {
         ok &= check(emas.value() >= 985 && emas.value() <= 1000, "emashift_converges");
     }
 
-    // Print struct footprints
+    // RAM FOOTPRINT CHECK : para kita agad gaano kaliit sa SRAM
     std::printf("Struct RAM footprints (bytes): PIDf=%u, Kalman1Df=%u, EMAf=%u, EMAShift<3>=%u, PID=%u, Kalman1D=%u\n",
                 (unsigned)sizeof(nm::PIDf),
                 (unsigned)sizeof(nm::Kalman1Df),
@@ -164,6 +166,6 @@ int main() {
                 (unsigned)sizeof(nm::Kalman1D));
 
     if (!ok) return 1;
-    std::printf("ALL NANOMATH TESTS PASSED (NM_USE_FIXED_POINT=%d)\n", NM_USE_FIXED_POINT);
+    std::printf("ALL NANOMATH TESTS PASSED! GOOD TO GO (NM_USE_FIXED_POINT=%d)\n", NM_USE_FIXED_POINT);
     return 0;
 }

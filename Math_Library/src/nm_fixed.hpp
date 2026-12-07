@@ -1,21 +1,25 @@
 #pragma once
-// nm_fixed.hpp - Compact Fixed-Point Arithmetic (Q16.16 & Q15)
-// Designed for no-FPU microcontrollers (AVR, Cortex-M0, etc.).
+// nm_fixed.hpp - FIXED-POINT ARITHMETIC (Q16.16 & Q15)
+// GANTO YAN: walang FPU yung 8-bit MCU mo? No problem!
+// Nag-ppretend lang tayong may decimal point gamit pure integers. Mabilis at tipid sa bytes!
 
 #include "nm_config.hpp"
 #include <stdint.h>
 
 namespace nm {
 
+// TYPES : Q16.16 = 16 bits whole number + 16 bits fraction | Q15 = pang [-1, 1] lang
 using q16_t = int32_t;
 using q15_t = int16_t;
 
+// CONSTANTS : naka-scale na by 65536 (2^16) para ready to use agad
 static const int32_t Q16_SHIFT  = 16;
-static const q16_t   Q16_ONE    = 65536;
-static const q16_t   Q16_HALF   = 32768;
-static const q16_t   Q16_PI     = 205887; // round(3.14159265 * 65536)
-static const q16_t   Q16_TWO_PI = 411775; // round(6.28318530 * 65536)
+static const q16_t   Q16_ONE    = 65536;   // 1.0
+static const q16_t   Q16_HALF   = 32768;   // 0.5
+static const q16_t   Q16_PI     = 205887;  // round(3.14159265 * 65536)
+static const q16_t   Q16_TWO_PI = 411775;  // round(6.28318530 * 65536)
 
+// CONVERSIONS : palit-palit lang between normal numbers and fixed-point
 NM_INLINE q16_t q16_from_int(int32_t x) {
     return (q16_t)((uint32_t)x << Q16_SHIFT);
 }
@@ -42,6 +46,7 @@ NM_INLINE float q15_to_float(q15_t x) {
     return (float)x * (1.0f / 32767.0f);
 }
 
+// SATURATING ADD/SUB : pag sobra na, clamp lang sa max/min — di mag-wwrap around na parang sira!
 NM_INLINE q16_t q16_add_sat(q16_t a, q16_t b) {
     int64_t s = (int64_t)a + (int64_t)b;
     if (s > INT32_MAX) return INT32_MAX;
@@ -56,13 +61,15 @@ NM_INLINE q16_t q16_sub_sat(q16_t a, q16_t b) {
     return (q16_t)d;
 }
 
+// MULTIPLY : gamit ng int64_t saglit para di mag-overflow bago i-shift pabalik
 NM_INLINE q16_t q16_mul(q16_t a, q16_t b) {
     return (q16_t)(((int64_t)a * (int64_t)b) >> Q16_SHIFT);
 }
 
+// DIVIDE : may guard against divide-by-zero para di mag-crash yung board mo
 NM_INLINE q16_t q16_div(q16_t a, q16_t b) {
     if (b == 0) {
-        return a >= 0 ? INT32_MAX : INT32_MIN;
+        return a >= 0 ? INT32_MAX : INT32_MIN;   // NICE TRY, no crash today
     }
     return (q16_t)(((int64_t)a * 65536LL) / (int64_t)b);
 }
@@ -76,11 +83,13 @@ NM_INLINE q16_t q16_clamp(q16_t x, q16_t lo, q16_t hi) {
     return x < lo ? lo : (x > hi ? hi : x);
 }
 
+// LERP : smooth transition from a to b (t = 0 -> a, t = Q16_ONE -> b)
 NM_INLINE q16_t q16_lerp(q16_t a, q16_t b, q16_t t) {
     return a + q16_mul(b - a, t);
 }
 
-// Exact integer binary digit-by-digit square root of ((uint64_t)x << 16).
+// INTEGER SQRT : binary digit-by-digit square root. Zero floats, exact hanggang 1 LSB!
+// Kung negative yung input, 0 na lang ibabalik — wala tayong imaginary numbers dito boss
 NM_INLINE q16_t q16_sqrt(q16_t x) {
     if (x <= 0) return 0;
     uint64_t n = (uint64_t)x << 16;

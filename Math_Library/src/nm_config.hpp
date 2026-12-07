@@ -1,18 +1,20 @@
 #pragma once
-// nm_config.hpp - NanoMath MCU & Precision Configuration
-// Zero STL, zero heap allocation, C++11 compatible.
+// nm_config.hpp - MCU & PRECISION SETTINGS
+// GANTO YAN: iba-iba ang microcontrollers, yung iba walang FPU (like Arduino Uno)
+// kaya dito natin pinipili kung fixed-point ba o float32. Zero STL, zero heap, pure C++11!
 
 #include <stdint.h>
 
+// USER OVERRIDE : kung gumamit ka ng fetch_lib.py --mcu <board>, automatic na to mababasa
 #if defined(__has_include)
     #if __has_include("nm_user_config.hpp")
         #include "nm_user_config.hpp"
     #endif
 #endif
 
-// Auto-detect target MCU if user/fetch_lib.py did not override NM_USE_FIXED_POINT.
-// 1 = Q16.16 fixed-point default (AVR / no-FPU 8-bit MCUs)
-// 0 = 32-bit float default (ESP32 / STM32 / RP2040 / Desktop)
+// AUTO-DETECT : walang manual setup? bahala na compiler mag-detect!
+// 1 = Q16.16 fixed-point (para sa 8-bit AVR / no-FPU MCUs para di umiyak yung Flash)
+// 0 = 32-bit float (para sa ESP32 / STM32 / RP2040 / Desktop na may lakas)
 #ifndef NM_USE_FIXED_POINT
     #if defined(__AVR__)
         #define NM_USE_FIXED_POINT 1
@@ -21,7 +23,8 @@
     #endif
 #endif
 
-// Flash-resident lookup tables on AVR (saves precious SRAM)
+// FLASH STORAGE : sa AVR, sobrang liit ng SRAM (2KB lang minsan!)
+// kaya nilalagay natin yung lookup tables sa PROGMEM para di maubos RAM mo
 #if defined(__AVR__)
     #include <avr/pgmspace.h>
     #define NM_PROGMEM PROGMEM
@@ -45,6 +48,7 @@
 
 namespace nm {
 
+// MINI HELPERS : para di na tayo mag-include ng mabigat na <cmath>
 NM_INLINE float nm_fabs(float x) {
     return x < 0.0f ? -x : x;
 }

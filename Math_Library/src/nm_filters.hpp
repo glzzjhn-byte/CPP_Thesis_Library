@@ -1,10 +1,12 @@
 #pragma once
-// nm_filters.hpp - Ultra-Compact Control & Signal Filters
-// PID Controller (28 B), 1D Kalman Filter (16 B), EMA Float (8 B) & Shift-EMA (4 B).
+// nm_filters.hpp - CONTROL AT SENSOR FILTERS
+// GANTO YAN: maingay yung sensor readings mo? O nag-wiggle yung motor/drone mo?
+// Nandito na PID (28 B), 1D Kalman (16 B), EMAf (8 B), at EMAShift (4 B lang sa RAM!).
 
 #include "nm_config.hpp"
 #include <stdint.h>
 
+// SMART INCLUDE : kung AVR/fixed-point mode o nandiyan si nm_fixed.hpp, isama natin!
 #if NM_USE_FIXED_POINT
     #include "nm_fixed.hpp"
     #define NM_HAS_FIXED 1
@@ -22,15 +24,15 @@
 
 namespace nm {
 
-// 28 bytes RAM
+// PID CONTROLLER (FLOAT) : 28 bytes RAM lang, may anti-windup na para di mag-overshoot nang malala
 struct PIDf {
-    float kp;
-    float ki;
-    float kd;
-    float out_min;
-    float out_max;
-    float integral;
-    float prev_err;
+    float kp;         // Proportional gain (lakas ng reaction sa error)
+    float ki;         // Integral gain (pampatanggal ng steady-state error)
+    float kd;         // Derivative gain (pampreno para di lumagpas)
+    float out_min;    // Minimum output clamp
+    float out_max;    // Maximum output clamp
+    float integral;   // Naipong error over time
+    float prev_err;   // Last error para sa derivative
 
     void init(float p, float i, float d, float min_out, float max_out) {
         kp = p;
@@ -48,7 +50,7 @@ struct PIDf {
     }
 
     float update(float setpoint, float measured, float dt) {
-        if (dt <= 0.0f) return 0.0f;
+        if (dt <= 0.0f) return 0.0f;   // Bawal 0 o negative time, di tayo time traveler
         float err = setpoint - measured;
         float p_term = kp * err;
         float d_term = kd * (err - prev_err) / dt;
@@ -58,7 +60,7 @@ struct PIDf {
         float i_term = ki * next_int;
         float raw = p_term + i_term + d_term;
 
-        // Anti-windup: only integrate if output is not saturated in the error direction
+        // ANTI-WINDUP : pag sagad na sa limit, wag na dagdagan integral para di mag-wild
         if (raw > out_max) {
             if (err < 0.0f) integral = next_int;
             return out_max;
@@ -72,12 +74,12 @@ struct PIDf {
     }
 };
 
-// 16 bytes RAM
+// 1D KALMAN FILTER (FLOAT) : 16 bytes RAM — pang-kalma ng maingay na ADC/ultrasonic/IMU sensor
 struct Kalman1Df {
-    float q; // Process noise covariance
-    float r; // Measurement noise covariance
-    float x; // Estimated value
-    float p; // Estimation error covariance
+    float q;   // Process noise (gaano kabilis magbago yung totoong signal)
+    float r;   // Measurement noise (gaano ka-chismoso/maingay yung sensor mo)
+    float x;   // Current best guess
+    float p;   // Uncertainty ng guess natin
 
     void init(float proc_q, float meas_r, float initial_x, float initial_p = 1.0f) {
         q = proc_q;
@@ -89,17 +91,17 @@ struct Kalman1Df {
     float update(float measurement) {
         p += q;
         float denom = p + r;
-        float k = (denom > 0.0f) ? (p / denom) : 0.0f;
+        float k = (denom > 0.0f) ? (p / denom) : 0.0f;   // Kalman gain
         x += k * (measurement - x);
         p *= (1.0f - k);
         return x;
     }
 };
 
-// 8 bytes RAM
+// EMA LOW-PASS (FLOAT) : 8 bytes RAM — mas simple sa Kalman, good enough for most sensors!
 struct EMAf {
-    float alpha;
-    float y;
+    float alpha;   // Smoothing factor (0.0 = frozen, 1.0 = walang filter)
+    float y;       // Filtered output
 
     void init(float a, float initial = 0.0f) {
         alpha = nm_fclamp(a, 0.0f, 1.0f);
@@ -112,7 +114,8 @@ struct EMAf {
     }
 };
 
-// 4 bytes RAM — integer power-of-2 low-pass filter (no float, no division)
+// SHIFT-EMA (INTEGER) : 4 BYTES RAM LANG! Walang float, walang division — pure bit-shift!
+// Example: EMAShift<3> -> parang alpha = 1/8 (0.125). Sobrang bilis kahit sa Arduino Uno!
 template <uint8_t Shift>
 struct EMAShift {
     int32_t acc;
@@ -133,7 +136,7 @@ struct EMAShift {
 };
 
 #if NM_HAS_FIXED
-// 28 bytes RAM (Q16.16 fixed-point PID)
+// PID CONTROLLER (Q16.16) : same 28 bytes RAM, pero zero floats! Pang-AVR / no-FPU MCUs
 struct PIDq16 {
     q16_t kp;
     q16_t ki;
@@ -182,7 +185,7 @@ struct PIDq16 {
     }
 };
 
-// 16 bytes RAM (Q16.16 fixed-point 1D Kalman)
+// 1D KALMAN FILTER (Q16.16) : 16 bytes RAM, fixed-point version para mabilis kahit walang FPU
 struct Kalman1Dq16 {
     q16_t q;
     q16_t r;
@@ -207,7 +210,8 @@ struct Kalman1Dq16 {
 };
 #endif // NM_HAS_FIXED
 
-// Adaptive aliases based on NM_USE_FIXED_POINT
+// ADAPTIVE ALIASES : ikaw na bahala tumawag ng nm::PID o nm::Kalman1D,
+// automatic na pipiliin ng library kung fixed-point o float based sa board mo!
 #if NM_USE_FIXED_POINT && NM_HAS_FIXED
     using PID      = PIDq16;
     using Kalman1D = Kalman1Dq16;
