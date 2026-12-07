@@ -1,0 +1,7 @@
+# Example CPP_Thesis_Library selective requirements manifest
+# Pull only what your project & microcontroller need:
+#   python fetch_lib.py --from-file requirements.txt --out ./my_project_libs
+
+mcu=esp32
+wrap
+math:trig,filters

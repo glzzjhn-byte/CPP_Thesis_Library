@@ -1,0 +1,19 @@
+# NanoMath (Math_Library) Selective Requirements Manifest
+# Edit this file or pass flags to `fetch_lib.py` to pull only the modules your MCU needs.
+#
+# Available modules:
+#   fixed   - Q16.16 & Q15 fixed-point math (add_sat, mul, div, lerp, sqrt)
+#   trig    - 130B quarter-wave sine/cos LUT, 14-step CORDIC atan2, fast inv_sqrt/sqrt
+#   filters - PID (28B), 1D Kalman (16B), EMAf (8B), EMAShift (4B)
+#   all     - fixed + trig + filters
+#
+# Target MCU profiles (--mcu):
+#   auto    - auto-detects __AVR__ -> fixed-point, else float32
+#   avr     - Arduino Uno/Nano/Mega (forces NM_USE_FIXED_POINT=1 + pulls fixed for filters)
+#   esp32   - ESP32 (forces NM_USE_FIXED_POINT=0)
+#   stm32   - STM32 (forces NM_USE_FIXED_POINT=0)
+#   rp2040  - RP2040 / Pico (forces NM_USE_FIXED_POINT=0)
+#   32bit   - generic 32-bit MCU (forces NM_USE_FIXED_POINT=0)
+
+mcu=auto
+math:fixed,trig,filters

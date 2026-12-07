@@ -1,0 +1,12 @@
+# Wrap_Library Requirements & Setup Manifest
+# Machine-readable by fetch_lib.py (`python fetch_lib.py --from-file Wrap_Library/requirements.txt`)
+lib=wrap
+std=c++20
+
+# --- IDE / Compiler Notes ---
+# 1. C++ Standard: Requires C++20 (<source_location>, <variant>, <optional>).
+#    - g++ / clang++ : g++ -std=c++20 main.cpp
+#    - PlatformIO    : build_unflags = -std=gnu++11  |  build_flags = -std=gnu++20
+#    - Arduino IDE   : Copy/ZIP the Wrap_Library folder into Arduino/libraries/Wrap_Library
+#                      and ensure the selected board core enables C++20 (e.g., ESP32 / RP2040 / desktop).
+# 2. Dependencies: Zero external packages (pure C++20 STL headers).

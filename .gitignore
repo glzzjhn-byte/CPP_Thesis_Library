@@ -1,0 +1,12 @@
+*.exe
+*.o
+*.obj
+*.out
+*.elf
+*.hex
+*.bin
+build/
+__pycache__/
+.vscode/
+_test_pull/
+pulled_lib/
